@@ -14,6 +14,12 @@ gets a staged rollout.
   `on: workflow_call` is public API; `ci.yml` is this repo's own CI and is not.
 - `scripts/release.py` — moves or cuts the version tag; `scripts/test_release.py`
   covers it.
+- `scripts/new-repo.sh` + `templates/new-repo/` — configure a fresh repo like
+  the rest of the portfolio (settings, callers, Dependabot, secrets, ruleset);
+  `scripts/test_new_repo.py` covers it with fake `gh`/`op`. See `README.md` →
+  "Setting up a new repo". When the portfolio standard changes (a required
+  check, a merge setting, the stock Claude workflows), update the templates
+  too, or new repos start out of date.
 - `README.md` — the caller-facing contract: inputs, examples, versioning.
 - `CHANGELOG.md` — what changed per release. See below; it is not optional.
 
