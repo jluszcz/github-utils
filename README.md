@@ -110,6 +110,35 @@ bump, which is a no-op for every workflow `v2` didn't change (only
 | Add a *required* input, or remove/rename an input | cut next major |
 | Rename a job (changes the `<job> / <job>` status-check name) | cut next major |
 
+## Setting up a new repo
+
+`scripts/new-repo.sh`, run from inside the new repo's checkout, applies the
+portfolio's standard setup:
+
+- **Merge settings:** squash only, auto-merge on, update-branch on, head branch
+  deleted on merge.
+- **Files:** the standard callers (`actions-lock.yml`, `auto-merge.yml`,
+  `claude.yml`, `claude-code-review.yml`), a `ci.yml` for the language, and a
+  `dependabot.yml` (language ecosystem, `github-actions`, `terraform` for each
+  directory holding `.tf` files, plus `pre-commit` when
+  `.pre-commit-config.yaml` exists), all monthly and grouped. It then runs
+  `gh actions-lock`. Existing files are never overwritten.
+- **Secrets:** `APP_ID`/`APP_PRIVATE_KEY` via `setup-automerge.sh`, and a
+  prompt for `CLAUDE_CODE_OAUTH_TOKEN` (from `claude setup-token`) if unset.
+- **Ruleset:** `templates/new-repo/ruleset.json` on `main`: no deletion or
+  force-push, linear history, PRs required, and `ci / Build, Test & Lint`,
+  `claude-review` and `actions-lock / Verify Lockfile` as required checks
+  (branches need not be up to date). Skipped for private repos (no rulesets on
+  this plan) and until `main` exists, since the required checks would block the
+  first push.
+
+The language (`rust`, `node`, `python`) is detected from `Cargo.toml`,
+`package.json` or `pyproject.toml`; override it with `-l`. The script is
+idempotent: re-run it after the first push to add the ruleset. It doesn't
+commit; put the new `.github` files on a branch and open a PR, whose checks
+satisfy the ruleset. Templates live in `templates/new-repo/`, and the
+Terraform and Lambda variants below are still set up by hand.
+
 ## Callers
 
 Each caller declares a `permissions:` block. A called reusable workflow's job
