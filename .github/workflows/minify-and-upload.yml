@@ -52,7 +52,7 @@ jobs:
         run: jq --compact-output '.lists |= map(select(.hidden != true))' "$PROJECT.json" > "$PROJECT.min.json"
 
       - name: Configure AWS Credentials
-        uses: aws-actions/configure-aws-credentials@v6.3.0
+        uses: aws-actions/configure-aws-credentials@v6.3.1
         with:
           role-to-assume: arn:aws:iam::${{ secrets.aws-account-id }}:role/${{ inputs.project }}.github-update
           role-session-name: github-upload
