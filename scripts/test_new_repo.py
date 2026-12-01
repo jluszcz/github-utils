@@ -14,10 +14,10 @@ case "$*" in
   "repo view --json nameWithOwner --jq"*) echo jluszcz/demo ;;
   "repo view"*) printf 'jluszcz/demo\\t%s\\tmain\\n' "$FAKE_VISIBILITY" ;;
   "actions-lock --help") exit 1 ;;
-  "secret list"*) [[ -n "$FAKE_HAS_CLAUDE_TOKEN" ]] && echo CLAUDE_CODE_OAUTH_TOKEN ;;
+  "secret list"*) [[ -z "$FAKE_HAS_CLAUDE_TOKEN" ]] || echo CLAUDE_CODE_OAUTH_TOKEN ;;
   "secret set"*) cat > /dev/null ;;
   "api repos/jluszcz/demo/branches/main"*) [[ -n "$FAKE_HAS_MAIN" ]] ;;
-  "api repos/jluszcz/demo/rulesets --jq"*) echo "$FAKE_RULESET_ID" ;;
+  "api --paginate repos/jluszcz/demo/rulesets --jq"*) echo "$FAKE_RULESET_ID" ;;
 esac
 """
 FAKE_OP = """#!/usr/bin/env bash
@@ -106,6 +106,13 @@ class NewRepoTest(unittest.TestCase):
         self.assertEqual(dependabot.count('package-ecosystem: "terraform"'), 3)
         for d in ('"/"', '"/shared"', '"/site-module"'):
             self.assertIn(f"""terraform"\n    directory: {d}""", dependabot)
+
+    def test_keeps_leading_dot_of_hidden_terraform_directory(self):
+        (self.repo / ".infra").mkdir()
+        (self.repo / ".infra" / "main.tf").touch()
+        self.run_script()
+        dependabot = (self.repo / ".github" / "dependabot.yml").read_text()
+        self.assertIn('directory: "/.infra"', dependabot)
 
     def test_omits_terraform_ecosystem_without_tf_files(self):
         self.run_script()

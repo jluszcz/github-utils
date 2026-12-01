@@ -132,9 +132,11 @@ trap 'rm -f "$dependabot"' EXIT
   # Dependabot only reads .tf files in the directory it's pointed at, so each
   # directory holding Terraform gets its own entry.
   while IFS= read -r dir; do
-    dependabot_entry terraform all-terraform "/${dir#.}"
-  done < <(cd "$root" && git ls-files --cached --others --exclude-standard '*.tf' |
-    xargs -n1 dirname | sort -u)
+    dependabot_entry terraform all-terraform "/$dir"
+  done < <(cd "$root" && git ls-files -z --cached --others --exclude-standard '*.tf' |
+    while IFS= read -r -d '' f; do
+      if [[ "$f" == */* ]]; then echo "${f%/*}"; else echo; fi
+    done | sort -u)
   if [[ -f "$root/.pre-commit-config.yaml" ]]; then
     dependabot_entry pre-commit all-pre-commit
   fi
@@ -151,7 +153,10 @@ fi
 echo "==> Secrets"
 GH_REPO="$repo" "$script_dir/setup-automerge.sh"
 echo "  set APP_ID, APP_PRIVATE_KEY"
-if gh secret list -R "$repo" --json name --jq '.[].name' | grep -qx CLAUDE_CODE_OAUTH_TOKEN; then
+# Captured first: under pipefail, `grep -q` exiting early can SIGPIPE `gh` and
+# read as "unset", which would prompt to replace a token that exists.
+secrets="$(gh secret list -R "$repo" --json name --jq '.[].name')"
+if grep -qx CLAUDE_CODE_OAUTH_TOKEN <<<"$secrets"; then
   echo "  skip CLAUDE_CODE_OAUTH_TOKEN (exists)"
 else
   echo "  CLAUDE_CODE_OAUTH_TOKEN is not set; paste one from 'claude setup-token':"
@@ -166,7 +171,8 @@ elif ! gh api "repos/$repo/branches/main" --silent 2>/dev/null; then
   echo "  skip: 'main' doesn't exist yet; push the initial commit, then re-run"
 else
   name="$(jq -r .name "$templates/ruleset.json")"
-  id="$(gh api "repos/$repo/rulesets" --jq ".[] | select(.name == \"$name\") | .id")"
+  ids="$(gh api --paginate "repos/$repo/rulesets" --jq ".[] | select(.name == \"$name\") | .id")"
+  id="${ids%%$'\n'*}"
   if [[ -n "$id" ]]; then
     gh api --method PUT "repos/$repo/rulesets/$id" --input "$templates/ruleset.json" --silent
     echo "  updated ruleset '$name' ($id)"
