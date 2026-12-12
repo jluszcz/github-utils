@@ -10,18 +10,12 @@ gets a staged rollout.
 
 ## Layout
 
-- `.github/workflows/*.yml` — the reusable workflows themselves. Anything with
-  `on: workflow_call` is public API; `ci.yml` is this repo's own CI and is not.
-- `scripts/release.py` — moves or cuts the version tag; `scripts/test_release.py`
-  covers it.
-- `scripts/new-repo.sh` + `templates/new-repo/` — configure a fresh repo like
-  the rest of the portfolio (settings, callers, Dependabot, secrets, ruleset);
-  `scripts/test_new_repo.py` covers it with fake `gh`/`op`. See `README.md` →
-  "Setting up a new repo". When the portfolio standard changes (a required
-  check, a merge setting, the stock Claude workflows), update the templates
-  too, or new repos start out of date.
-- `README.md` — the caller-facing contract: inputs, examples, versioning.
-- `CHANGELOG.md` — what changed per release. See below; it is not optional.
+- Any workflow with `on: workflow_call` is public API; `ci.yml` is this repo's
+  own CI and is not.
+- `templates/new-repo/` is the portfolio standard for a fresh repo. When that
+  standard changes (a required check, a merge setting, the stock Claude
+  workflows), update the templates too, or new repos start out of date.
+- `README.md` is the caller-facing contract: inputs, examples, versioning.
 
 ## Commands
 
@@ -101,14 +95,8 @@ tip):
 - Backward-compatible: `scripts/release.py -m "<what changed>"`
 - Breaking: `scripts/release.py --breaking -m "<what changed>"`
 
-The script prepends the `vN:` tag prefix to the message itself; passing a
-message that already starts with `vN:` is rejected.
+Don't start the message with `vN:`; the script adds it. Preview with
+`--dry-run`.
 
-Preview with `--dry-run`. See `README.md` → "Releasing changes" for details.
-
-Dependabot's own PRs (bumping an action version or a `uv.lock` dev
-dependency) skip this manual step:
-`self-auto-merge.yml` auto-merges them, and `auto-release.yml` then runs
-`scripts/release.py -m "<PR title>" --yes` to move `v2` to the merge commit —
-per `README.md`'s classification table this is always the "move current major"
-case, never `--breaking`.
+Dependabot's own PRs skip this step: they are auto-merged and auto-released
+as a move of the current major.
