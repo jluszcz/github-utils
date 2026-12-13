@@ -382,6 +382,7 @@ jobs:
       aws-region: us-east-1
       project: my-lambda
       # regional: true           # append .${aws-region} to the role name
+      # smoke-test-payload: '{"smoke-test": true}'   # invoke once deployed
     secrets:
       aws-account-id: ${{ secrets.AWS_ACCOUNT_ID }}
 ```
@@ -395,7 +396,11 @@ The role therefore needs four permissions: `s3:PutObject` on the object;
 `s3:GetObject` on the same object, because `update-function-code` with an S3
 source has Lambda fetch the object using the *caller's* credentials, not the
 function's execution role; and `lambda:UpdateFunctionCode` plus
-`lambda:GetFunction` (which backs the waiter) on the function. Each `deploy-*`
+`lambda:GetFunction` (which backs the waiter) on the function, plus
+`lambda:InvokeFunction` when `smoke-test-payload` is set. That input invokes the
+function once after the update and fails the deploy if the invocation errors,
+which catches a binary that deploys but can't start. The payload must be one the
+function treats as a no-op: it runs against the live function. Each `deploy-*`
 job **must** grant `id-token: write` and pass the `aws-account-id` secret.
 Repeat the `deploy` job per region for multi-region repos — each region gets its
 own concurrency group (see "Concurrency"), so the regions do not cancel each
