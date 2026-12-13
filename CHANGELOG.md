@@ -1,5 +1,13 @@
 # Changelog
 
+## v2 — 2026-12-13 (Optional post-deploy smoke test)
+
+`deploy-lambda.yml` takes an optional `smoke-test-payload`. When set, the
+function is invoked with it once the update completes, and the deploy fails if
+the invocation returns a function error. Callers that don't set it are
+unaffected. The deploy role needs `lambda:InvokeFunction`, which the
+`lambda-utils` Terraform module grants from v1.2.0.
+
 ## v2 — 2026-11-24 (Remove the Claude workflows)
 
 `claude.yml` and `claude-code-review.yml` are gone. Every repo that called them

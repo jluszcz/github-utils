@@ -13,6 +13,13 @@ on:
         description: Append .${aws-region} to the IAM role name
         type: boolean
         default: false
+      smoke-test-payload:
+        description: >-
+          JSON event to invoke the function with once deployed; the deploy fails
+          if that invocation errors. Use an event the function treats as a no-op.
+          Empty (the default) skips the test.
+        type: string
+        default: ''
 
     secrets:
       aws-account-id:
@@ -84,5 +91,29 @@ jobs:
           if ! aws lambda wait function-updated-v2 --function-name "$FUNCTION_NAME"; then
             aws lambda get-function --function-name "$FUNCTION_NAME" \
               --query 'Configuration.{Status:LastUpdateStatus,Reason:LastUpdateStatusReason,State:State,StateReason:StateReason}' >&2
+            exit 1
+          fi
+
+      # Catches what the update itself can't: a binary that deploys fine but
+      # fails at cold start (a missing environment variable, a panic in init).
+      - name: Smoke Test
+        if: inputs.smoke-test-payload != ''
+        env:
+          FUNCTION_NAME: ${{ inputs.project }}
+          PAYLOAD: ${{ inputs.smoke-test-payload }}
+        # --cli-read-timeout 0: the CLI's default 60s read timeout is shorter
+        # than Lambda's 900s maximum, and the CLI retries a timed-out read,
+        # which would invoke the function again and then fail the deploy.
+        run: |
+          function_error=$(aws lambda invoke \
+            --function-name "$FUNCTION_NAME" \
+            --cli-read-timeout 0 \
+            --cli-binary-format raw-in-base64-out \
+            --payload "$PAYLOAD" \
+            --query FunctionError --output text \
+            response.json)
+          if [ "$function_error" != "None" ]; then
+            echo "Smoke test failed ($function_error):" >&2
+            cat response.json >&2
             exit 1
           fi
