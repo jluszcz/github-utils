@@ -1,3 +1,4 @@
+import json
 import os
 import subprocess
 import tempfile
@@ -18,6 +19,8 @@ case "$*" in
   "secret set"*) cat > /dev/null ;;
   "api repos/jluszcz/demo/branches/main"*) [[ -n "$FAKE_HAS_MAIN" ]] ;;
   "api --paginate repos/jluszcz/demo/rulesets --jq"*) echo "$FAKE_RULESET_ID" ;;
+  "api --method POST repos/jluszcz/demo/rulesets --input"*)
+    cp "$6" "$FAKE_LOG.ruleset" ;;
 esac
 """
 FAKE_OP = """#!/usr/bin/env bash
@@ -175,6 +178,31 @@ class NewRepoTest(unittest.TestCase):
                 c.startswith("gh api --method POST repos/jluszcz/demo/rulesets")
                 for c in self.calls()
             )
+        )
+
+    def required_checks(self):
+        ruleset = json.loads(Path(f"{self.log}.ruleset").read_text())
+        rule = next(
+            r for r in ruleset["rules"] if r["type"] == "required_status_checks"
+        )
+        return [c["context"] for c in rule["parameters"]["required_status_checks"]]
+
+    def test_requires_claude_review_by_default(self):
+        self.run_script()
+        self.assertIn("claude-review", self.required_checks())
+
+    def test_no_claude_flag_omits_workflows_token_and_check(self):
+        result = self.run_script("-C")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        workflows = self.repo / ".github" / "workflows"
+        self.assertEqual(
+            sorted(p.name for p in workflows.iterdir()),
+            ["actions-lock.yml", "auto-merge.yml", "ci.yml"],
+        )
+        self.assertFalse(any("CLAUDE_CODE_OAUTH_TOKEN" in c for c in self.calls()))
+        self.assertEqual(
+            self.required_checks(),
+            ["ci / Build, Test & Lint", "actions-lock / Verify Lockfile"],
         )
 
     def test_updates_existing_ruleset(self):
