@@ -3,7 +3,7 @@
 # line with the other jluszcz repos: merge settings, standard workflows,
 # Dependabot config, secrets, and the `main` ruleset. Safe to re-run: existing
 # files are left alone and the ruleset is updated in place.
-# Usage: new-repo.sh [-l rust|node|python] [-h]
+# Usage: new-repo.sh [-l rust|node|python] [-C] [-h]
 set -euo pipefail
 
 script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -11,18 +11,22 @@ templates="$script_dir/../templates/new-repo"
 prog="$(basename "$0")"
 
 usage() {
-  echo "Usage: $prog [-l rust|node|python] [-h]"
+  echo "Usage: $prog [-l rust|node|python] [-C] [-h]"
   echo
   echo "Configure the GitHub repo of the current directory's git checkout like the"
   echo "other jluszcz repos. The language is detected from Cargo.toml, package.json"
   echo "or pyproject.toml unless -l is given. Set GH_REPO=owner/repo to target a"
   echo "different repo's settings (files are still written to the current checkout)."
+  echo
+  echo "  -C  leave Claude out: no Claude workflows, token or required review check"
 }
 
 lang=""
-while getopts ":l:h" opt; do
+claude=true
+while getopts ":l:Ch" opt; do
   case "$opt" in
     l) lang="$OPTARG" ;;
+    C) claude=false ;;
     h)
       usage
       exit 0
@@ -104,6 +108,9 @@ install_file() {
   fi
 }
 for f in "$templates"/.github/workflows/*.yml; do
+  if [[ "$claude" == false && "$(basename "$f")" == claude*.yml ]]; then
+    continue
+  fi
   install_file "$f" ".github/workflows/$(basename "$f")"
 done
 install_file "$templates/ci/$lang.yml" .github/workflows/ci.yml
@@ -123,7 +130,8 @@ dependabot_entry() {
 EOF
 }
 dependabot="$(mktemp)"
-trap 'rm -f "$dependabot"' EXIT
+ruleset="$(mktemp)"
+trap 'rm -f "$dependabot" "$ruleset"' EXIT
 {
   echo "version: 2"
   echo "updates:"
@@ -153,14 +161,16 @@ fi
 echo "==> Secrets"
 GH_REPO="$repo" "$script_dir/setup-automerge.sh"
 echo "  set APP_ID, APP_PRIVATE_KEY"
-# Captured first: under pipefail, `grep -q` exiting early can SIGPIPE `gh` and
-# read as "unset", which would prompt to replace a token that exists.
-secrets="$(gh secret list -R "$repo" --json name --jq '.[].name')"
-if grep -qx CLAUDE_CODE_OAUTH_TOKEN <<<"$secrets"; then
-  echo "  skip CLAUDE_CODE_OAUTH_TOKEN (exists)"
-else
-  echo "  CLAUDE_CODE_OAUTH_TOKEN is not set; paste one from 'claude setup-token':"
-  gh secret set CLAUDE_CODE_OAUTH_TOKEN -R "$repo"
+if [[ "$claude" == true ]]; then
+  # Captured first: under pipefail, `grep -q` exiting early can SIGPIPE `gh` and
+  # read as "unset", which would prompt to replace a token that exists.
+  secrets="$(gh secret list -R "$repo" --json name --jq '.[].name')"
+  if grep -qx CLAUDE_CODE_OAUTH_TOKEN <<<"$secrets"; then
+    echo "  skip CLAUDE_CODE_OAUTH_TOKEN (exists)"
+  else
+    echo "  CLAUDE_CODE_OAUTH_TOKEN is not set; paste one from 'claude setup-token':"
+    gh secret set CLAUDE_CODE_OAUTH_TOKEN -R "$repo"
+  fi
 fi
 
 echo "==> Ruleset"
@@ -170,14 +180,19 @@ elif ! gh api "repos/$repo/branches/main" --silent 2>/dev/null; then
   # The ruleset's required checks would block pushing the first commit.
   echo "  skip: 'main' doesn't exist yet; push the initial commit, then re-run"
 else
-  name="$(jq -r .name "$templates/ruleset.json")"
+  # A required check that no workflow reports would block every PR.
+  jq --argjson claude "$claude" '
+    if $claude then . else
+      del(.rules[].parameters.required_status_checks[]? | select(.context == "claude-review"))
+    end' "$templates/ruleset.json" >"$ruleset"
+  name="$(jq -r .name "$ruleset")"
   ids="$(gh api --paginate "repos/$repo/rulesets" --jq ".[] | select(.name == \"$name\") | .id")"
   id="${ids%%$'\n'*}"
   if [[ -n "$id" ]]; then
-    gh api --method PUT "repos/$repo/rulesets/$id" --input "$templates/ruleset.json" --silent
+    gh api --method PUT "repos/$repo/rulesets/$id" --input "$ruleset" --silent
     echo "  updated ruleset '$name' ($id)"
   else
-    gh api --method POST "repos/$repo/rulesets" --input "$templates/ruleset.json" --silent
+    gh api --method POST "repos/$repo/rulesets" --input "$ruleset" --silent
     echo "  created ruleset '$name'"
   fi
 fi

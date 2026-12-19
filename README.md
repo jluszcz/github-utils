@@ -133,11 +133,13 @@ portfolio's standard setup:
   first push.
 
 The language (`rust`, `node`, `python`) is detected from `Cargo.toml`,
-`package.json` or `pyproject.toml`; override it with `-l`. The script is
-idempotent: re-run it after the first push to add the ruleset. It doesn't
-commit; put the new `.github` files on a branch and open a PR, whose checks
-satisfy the ruleset. Templates live in `templates/new-repo/`, and the
-Terraform and Lambda variants below are still set up by hand.
+`package.json` or `pyproject.toml`; override it with `-l`. Pass `-C` to leave
+Claude out: no Claude workflows, no token prompt, and no `claude-review`
+required check. The script is idempotent: re-run it (with the same flags) after
+the first push to add the ruleset. It doesn't commit; put the new `.github`
+files on a branch and open a PR, whose checks satisfy the ruleset. Templates
+live in `templates/new-repo/`, and the Terraform and Lambda variants below are
+still set up by hand.
 
 ## Callers
 
