@@ -32,9 +32,12 @@ permissions:
 concurrency:
   # Include the inputs that identify the deploy target: in a called workflow
   # github.workflow is the *caller's* name, so two deploy jobs in one caller
-  # (e.g. per-region) would otherwise share a group and cancel each other.
+  # (e.g. per-region) would otherwise share a group, where they run one at a
+  # time and a third call cancels the one still waiting.
   group: ${{ github.workflow }}-deploy-lambda-${{ inputs.project }}-${{ inputs.aws-region }}-${{ github.ref }}
-  cancel-in-progress: true
+  # A deploy cancelled between the code update and the smoke test leaves new
+  # code live and unverified, so a newer deploy waits for the running one.
+  cancel-in-progress: false
 
 jobs:
   deploy:

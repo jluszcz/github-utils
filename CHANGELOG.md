@@ -1,5 +1,15 @@
 # Changelog
 
+## v2 — 2026-12-22 (Let a running Lambda deploy finish)
+
+`deploy-lambda.yml` sets `cancel-in-progress: false`. A push during a deploy
+waits for it instead of cancelling it, because a deploy cancelled between the
+code update and the smoke test leaves new code live and unverified. Only the
+newest waiting deploy is kept: a later push replaces one that hasn't started.
+
+Backward-compatible: callers need no change, as long as they set no
+`cancel-in-progress: true` group of their own around the deploy.
+
 ## v2 — 2026-12-21 (Build Rust with `--locked`)
 
 `rust-ci.yml` and `lambda-package.yml` pass `--locked` to `cargo build`, `test`
