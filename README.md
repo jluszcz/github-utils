@@ -389,6 +389,9 @@ jobs:
       aws-account-id: ${{ secrets.AWS_ACCOUNT_ID }}
 ```
 
+The Rust workflows build with `--locked`, so a caller must commit a `Cargo.lock`
+that satisfies its `Cargo.toml`.
+
 `lambda-package.yml` produces `<project>.zip` (from a `lambda` binary) as artifact
 `package`. `deploy-lambda.yml` assumes `${project}.github-deploy` (or
 `${project}.github-deploy.${region}` when `regional: true`), copies the zip to

@@ -61,12 +61,12 @@ jobs:
       - name: Build
         run: |
           # shellcheck disable=SC2086
-          cargo build $TARGET_FLAG $FEATURES_FLAG
+          cargo build --locked $TARGET_FLAG $FEATURES_FLAG
 
       - name: Test
         run: |
           # shellcheck disable=SC2086
-          cargo test $TARGET_FLAG $FEATURES_FLAG
+          cargo test --locked $TARGET_FLAG $FEATURES_FLAG
 
       - name: Format
         run: cargo fmt --check
@@ -74,4 +74,4 @@ jobs:
       - name: Lint
         run: |
           # shellcheck disable=SC2086
-          cargo clippy $TARGET_FLAG --all-targets $FEATURES_FLAG -- -D warnings
+          cargo clippy --locked $TARGET_FLAG --all-targets $FEATURES_FLAG -- -D warnings
