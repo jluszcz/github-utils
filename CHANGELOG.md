@@ -1,5 +1,16 @@
 # Changelog
 
+## v2 — 2026-12-21 (Build Rust with `--locked`)
+
+`rust-ci.yml` and `lambda-package.yml` pass `--locked` to `cargo build`, `test`
+and `clippy`. A `Cargo.lock` that doesn't satisfy `Cargo.toml` fails the job;
+without the flag, cargo re-resolves it on the runner and builds versions nobody
+committed.
+
+Ships under `v2` because every Rust caller commits a `Cargo.lock` that already
+satisfies its manifest. A caller that hits the failure runs `cargo check` and
+commits the updated lock.
+
 ## v2 — 2026-12-13 (Optional post-deploy smoke test)
 
 `deploy-lambda.yml` takes an optional `smoke-test-payload`. When set, the
