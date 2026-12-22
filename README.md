@@ -151,12 +151,15 @@ the reusable job needs, or the job fails to start.
 ### Concurrency
 
 Each reusable workflow sets its own `concurrency` group so a superseded run is
-cancelled and the latest wins. The group includes the **inputs that identify
-the call**, not just the workflow name — inside a called workflow
-`github.workflow` resolves to the *caller's* workflow name, so every call from
-one caller shares it. Without the inputs, calling the same reusable workflow
-twice in one caller (e.g. a `deploy` job per region) puts both in one group with
-`cancel-in-progress: true`, and they cancel each other.
+cancelled and the latest wins. `deploy-lambda.yml` instead lets a running deploy
+finish, so code that is already live still gets its smoke test; a newer deploy
+waits behind it, replacing any older one still waiting.
+
+The group includes the **inputs that identify the call**, not just the workflow
+name — inside a called workflow `github.workflow` resolves to the *caller's*
+workflow name, so every call from one caller shares it. Without the inputs,
+calling the same reusable workflow twice in one caller (e.g. a `deploy` job per
+region) puts both in one group, where they cancel or hold up each other.
 
 Callers need no `concurrency` block of their own. When adding an input that
 distinguishes one call from another, add it to that workflow's group too.
@@ -408,8 +411,7 @@ which catches a binary that deploys but can't start. The payload must be one the
 function treats as a no-op: it runs against the live function. Each `deploy-*`
 job **must** grant `id-token: write` and pass the `aws-account-id` secret.
 Repeat the `deploy` job per region for multi-region repos — each region gets its
-own concurrency group (see "Concurrency"), so the regions do not cancel each
-other.
+own concurrency group (see "Concurrency"), so the regions deploy independently.
 
 For a brand-new project whose Lambda doesn't exist yet, this step fails with
 `ResourceNotFoundException` on the first deploy — the function must exist
