@@ -1,5 +1,17 @@
 # Changelog
 
+## v2 — 2026-12-24 (Shared Claude code review)
+
+`claude-code-review.yml` is a reusable workflow again. Its prompt makes Claude
+launch the `code-review` plugin's subagents, which the stock template lets it
+skip, and checks changes against `AGENTS.md` as well as `CLAUDE.md`. Reviews
+take a few minutes and use several times more Claude usage than the stock
+template's.
+
+Backward-compatible: nothing changes until a repo replaces its own copy with a
+call. The status check is then `claude-review / claude-review`, so a ruleset
+requiring `claude-review` has to be updated with it.
+
 ## v2 — 2026-12-22 (Let a running Lambda deploy finish)
 
 `deploy-lambda.yml` sets `cancel-in-progress: false`. A push during a deploy

@@ -183,7 +183,7 @@ else
   # A required check that no workflow reports would block every PR.
   jq --argjson claude "$claude" '
     if $claude then . else
-      del(.rules[].parameters.required_status_checks[]? | select(.context == "claude-review"))
+      del(.rules[].parameters.required_status_checks[]? | select(.context == "claude-review / claude-review"))
     end' "$templates/ruleset.json" >"$ruleset"
   name="$(jq -r .name "$ruleset")"
   ids="$(gh api --paginate "repos/$repo/rulesets" --jq ".[] | select(.name == \"$name\") | .id")"
