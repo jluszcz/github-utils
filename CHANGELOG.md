@@ -1,5 +1,14 @@
 # Changelog
 
+## v2 — 2026-12-24 (Warn when a Claude review falls short)
+
+`claude-code-review.yml` comments on the PR when the review failed, posted
+nothing, or ran without Opus. All three used to look like a clean review or
+block the merge. A failed review no longer fails the check.
+
+Callers must grant `pull-requests: write`, or the workflow fails to start. Ships
+under `v2` because every caller already does.
+
 ## v2 — 2026-12-24 (Shared Claude code review)
 
 `claude-code-review.yml` is a reusable workflow again. Its prompt makes Claude
