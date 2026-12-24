@@ -6,8 +6,8 @@
 nothing, or ran without Opus. All three used to look like a clean review or
 block the merge. A failed review no longer fails the check.
 
-Backward-compatible: callers need no change. The comment uses the
-`auto-merge.yml` App secrets, and falls back to an annotation on the run.
+Callers must grant `pull-requests: write`, or the workflow fails to start. Ships
+under `v2` because every caller already does.
 
 ## v2 — 2026-12-24 (Shared Claude code review)
 

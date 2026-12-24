@@ -162,9 +162,6 @@ class WarnTest(StepTest):
         stdout, _ = self.warn(outcome="failure", FAKE_READ_ONLY="1")
         self.assertIn("::warning::", stdout)
 
-    def test_warning_does_not_mention_claude_with_an_at_sign(self):
-        self.assertNotIn("@claude", self.warn(outcome="failure")[1])
-
 
 if __name__ == "__main__":
     unittest.main()

@@ -266,7 +266,7 @@ on:
     types: [opened, synchronize, ready_for_review, reopened]
 permissions:
   contents: read
-  pull-requests: read
+  pull-requests: write
   issues: read
   id-token: write
 jobs:
@@ -287,10 +287,9 @@ whose log lists only one model under `modelUsage`, didn't run them.
 
 A review that fails, posts nothing, or runs without Opus leaves the check green
 and a warning comment on the PR, so a usage limit never blocks a merge. The next
-full review removes the warning. Callers grant only `pull-requests: read`, so
-the comment is posted with the `auto-merge.yml` App (`APP_ID` and
-`APP_PRIVATE_KEY`); without those secrets, the warning is only an annotation on
-the run.
+full review removes the warning. `pull-requests: write` is for that comment
+alone: the job Claude runs in asks for `read`. A caller that grants only `read`
+fails to start.
 
 A PR that edits its repo's copy of this caller is not reviewed, though the check
 passes. `claude-code-action` skips itself when the workflow file differs from

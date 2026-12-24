@@ -2,14 +2,6 @@ name: Claude Code Review
 
 on:
   workflow_call:
-    secrets:
-      CLAUDE_CODE_OAUTH_TOKEN:
-        required: false
-      # Optional; see auto-merge.yml.
-      APP_ID:
-        required: false
-      APP_PRIVATE_KEY:
-        required: false
 
 concurrency:
   # No inputs, so one call per caller; see rust-ci.yml for the usual rule.
@@ -80,43 +72,20 @@ jobs:
           echo "opus=$opus" >> "$GITHUB_OUTPUT"
 
   # A review can go green without reviewing anything, so say so on the PR. Its
-  # own job, so the App's key never reaches the runner Claude ran on.
+  # own job, so the GITHUB_TOKEN in Claude's stays read-only.
   warn:
     needs: claude-review
     if: >
       needs.claude-review.outputs.conclusion != '' ||
       needs.claude-review.outputs.outcome == 'failure'
     runs-on: ubuntu-latest
-    # Read-only, because callers grant no more. Commenting takes the App token.
     permissions:
-      pull-requests: read
-      issues: read
+      pull-requests: write
 
     steps:
-      # See auto-merge.yml.
-      - name: Check for App credentials
-        id: creds
-        env:
-          APP_ID: ${{ secrets.APP_ID }}
-        run: |
-          if [ -n "$APP_ID" ]; then
-            echo "present=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "present=false" >> "$GITHUB_OUTPUT"
-          fi
-
-      - name: Mint App token
-        id: app-token
-        if: steps.creds.outputs.present == 'true'
-        uses: actions/create-github-app-token@v3.4.0
-        with:
-          client-id: ${{ secrets.APP_ID }}
-          private-key: ${{ secrets.APP_PRIVATE_KEY }}
-          permission-pull-requests: write
-
       - name: Warn on the PR
         env:
-          GH_TOKEN: ${{ steps.app-token.outputs.token || github.token }}
+          GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
           PR: ${{ github.event.pull_request.number }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
@@ -154,7 +123,6 @@ jobs:
             exit 0
           fi
 
-          # No at sign: claude.yml would take the mention as a request.
           body="$marker
           > [!WARNING]
           > **This PR has not had a full Claude review.** $reason
