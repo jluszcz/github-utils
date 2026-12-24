@@ -275,7 +275,7 @@ jobs:
     secrets: inherit
 ```
 
-Runs Claude Code's built-in `/code-review` on Opus at `medium` effort, posts each
+Runs Claude Code's built-in `/code-review` on Opus 5.6 at `medium` effort, posts each
 finding inline, and adds a comment saying how the review went, with the models
 and time it took. It needs `CLAUDE_CODE_OAUTH_TOKEN` as an Actions secret.
 
@@ -284,8 +284,10 @@ To review again, delete the report comment and push. Drafts wait until they are
 marked ready, and Dependabot PRs are skipped. A skipped check still satisfies a
 ruleset.
 
-The review hides minor findings, which include most broken `AGENTS.md` rules. A
-repo can change what is reported with a `REVIEW.md` at its root.
+The prompt asks for bugs worth fixing before merging and clear breaks of an
+`AGENTS.md` rule, without nits or bugs that were already there. Claude doesn't
+always follow it: some reviews include a nit or skip the `AGENTS.md` check. A
+repo can add its own review rules in a `REVIEW.md` at its root.
 
 A review that fails leaves the check green and a warning comment on the PR, so a
 usage limit never blocks a merge. The next push tries again. `pull-requests:
