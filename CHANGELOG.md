@@ -1,5 +1,14 @@
 # Changelog
 
+## v2 — 2026-12-24 (Warn when a Claude review falls short)
+
+`claude-code-review.yml` comments on the PR when the review failed, posted
+nothing, or ran without Opus. All three used to look like a clean review or
+block the merge. A failed review no longer fails the check.
+
+Backward-compatible: callers need no change. The comment uses the
+`auto-merge.yml` App secrets, and falls back to an annotation on the run.
+
 ## v2 — 2026-12-24 (Shared Claude code review)
 
 `claude-code-review.yml` is a reusable workflow again. Its prompt makes Claude

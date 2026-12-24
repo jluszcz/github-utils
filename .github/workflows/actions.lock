@@ -14,6 +14,7 @@ workflows:
         - 'raven-actions/actionlint@v2.2.0'
     '.github/workflows/claude-code-review.yml':
         - 'actions/checkout@v7.0.1'
+        - 'actions/create-github-app-token@v3.4.0'
         - 'anthropics/claude-code-action@v1.0.290'
     '.github/workflows/claude.yml':
         - 'actions/checkout@v7.0.1'
