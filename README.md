@@ -275,21 +275,22 @@ jobs:
     secrets: inherit
 ```
 
-Runs the `code-review` plugin on the PR and posts what it finds, or a "No issues
-found" comment. It needs `CLAUDE_CODE_OAUTH_TOKEN` as an Actions secret. The
-plugin stops early on a PR that already has a Claude comment, so later pushes
-are not reviewed again. Dependabot PRs are skipped, and the skipped check still
-satisfies a ruleset.
+Runs Claude Code's built-in `/code-review` on Opus at `medium` effort, posts each
+finding inline, and adds a comment saying how the review went, with the models
+and time it took. It needs `CLAUDE_CODE_OAUTH_TOKEN` as an Actions secret.
 
-The prompt asks for the plugin's subagents explicitly. Without that, Claude
-skims the diff once and reports nothing: a review that finishes in seconds, or
-whose log lists only one model under `modelUsage`, didn't run them.
+Each PR is reviewed once: later pushes are skipped after a review has finished.
+To review again, delete the report comment and push. Drafts wait until they are
+marked ready, and Dependabot PRs are skipped. A skipped check still satisfies a
+ruleset.
 
-A review that fails, posts nothing, or runs without Opus leaves the check green
-and a warning comment on the PR, so a usage limit never blocks a merge. The next
-full review removes the warning. `pull-requests: write` is for that comment
-alone: the job Claude runs in asks for `read`. A caller that grants only `read`
-fails to start.
+The review hides minor findings, which include most broken `AGENTS.md` rules. A
+repo can change what is reported with a `REVIEW.md` at its root.
+
+A review that fails leaves the check green and a warning comment on the PR, so a
+usage limit never blocks a merge. The next push tries again. `pull-requests:
+write` is for the report alone: the job Claude runs in asks for `read`. A caller
+that grants only `read` fails to start.
 
 A PR that edits its repo's copy of this caller is not reviewed, though the check
 passes. `claude-code-action` skips itself when the workflow file differs from

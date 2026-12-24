@@ -1,5 +1,14 @@
 # Changelog
 
+## v2 — 2026-12-24 (Review with the built-in `/code-review`)
+
+`claude-code-review.yml` runs Claude Code's built-in `/code-review` at `medium`
+effort on Opus instead of the `code-review` plugin, whose reviewers Claude skips
+unless told not to. Every review now ends with a comment giving its result,
+models and time. Drafts are skipped until they are marked ready.
+
+Backward-compatible: callers need no change.
+
 ## v2 — 2026-12-24 (Warn when a Claude review falls short)
 
 `claude-code-review.yml` comments on the PR when the review failed, posted
