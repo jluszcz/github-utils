@@ -13,8 +13,8 @@ gets a staged rollout.
 - Any workflow with `on: workflow_call` is public API; `ci.yml` is this repo's
   own CI and is not.
 - `templates/new-repo/` is the portfolio standard for a fresh repo. When that
-  standard changes (a required check, a merge setting, the stock Claude
-  workflows), update the templates too, or new repos start out of date.
+  standard changes (a required check, a merge setting, a workflow every
+  repo carries), update the templates too, or new repos start out of date.
 - `README.md` is the caller-facing contract: inputs, examples, versioning.
 
 ## Commands

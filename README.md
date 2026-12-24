@@ -127,19 +127,19 @@ portfolio's standard setup:
   prompt for `CLAUDE_CODE_OAUTH_TOKEN` (from `claude setup-token`) if unset.
 - **Ruleset:** `templates/new-repo/ruleset.json` on `main`: no deletion or
   force-push, linear history, PRs required, and `ci / Build, Test & Lint`,
-  `claude-review` and `actions-lock / Verify Lockfile` as required checks
-  (branches need not be up to date). Skipped for private repos (no rulesets on
-  this plan) and until `main` exists, since the required checks would block the
-  first push.
+  `claude-review / claude-review` and `actions-lock / Verify Lockfile` as
+  required checks (branches need not be up to date). Skipped for private repos
+  (no rulesets on this plan) and until `main` exists, since the required checks
+  would block the first push.
 
 The language (`rust`, `node`, `python`) is detected from `Cargo.toml`,
 `package.json` or `pyproject.toml`; override it with `-l`. Pass `-C` to leave
-Claude out: no Claude workflows, no token prompt, and no `claude-review`
-required check. The script is idempotent: re-run it (with the same flags) after
-the first push to add the ruleset. It doesn't commit; put the new `.github`
-files on a branch and open a PR, whose checks satisfy the ruleset. Templates
-live in `templates/new-repo/`, and the Terraform and Lambda variants below are
-still set up by hand.
+Claude out: no Claude workflows, no token prompt, and no
+`claude-review / claude-review` required check. The script is idempotent: re-run
+it (with the same flags) after the first push to add the ruleset. It doesn't
+commit; put the new `.github` files on a branch and open a PR, whose checks
+satisfy the ruleset. Templates live in `templates/new-repo/`, and the Terraform
+and Lambda variants below are still set up by hand.
 
 ## Callers
 
@@ -256,6 +256,38 @@ no longer verifies upstream. Generate the lock with `gh actions-lock` (from the
 The lock does not cover calls to these reusable workflows (`jobs.<id>.uses`):
 `@v2` stays a moving tag by design. The actions *inside* them are locked by
 this repo's own `actions.lock`, which applies to every caller.
+
+### `.github/workflows/claude-code-review.yml`
+
+```yaml
+name: Claude Code Review
+on:
+  pull_request:
+    types: [opened, synchronize, ready_for_review, reopened]
+permissions:
+  contents: read
+  pull-requests: read
+  issues: read
+  id-token: write
+jobs:
+  claude-review:
+    uses: jluszcz/github-utils/.github/workflows/claude-code-review.yml@v2
+    secrets: inherit
+```
+
+Runs the `code-review` plugin on the PR and posts what it finds, or a "No issues
+found" comment. It needs `CLAUDE_CODE_OAUTH_TOKEN` as an Actions secret. The
+plugin stops early on a PR that already has a Claude comment, so later pushes
+are not reviewed again. Dependabot PRs are skipped, and the skipped check still
+satisfies a ruleset.
+
+The prompt asks for the plugin's subagents explicitly. Without that, Claude
+skims the diff once and reports nothing: a review that finishes in seconds, or
+whose log lists only one model under `modelUsage`, didn't run them.
+
+A PR that edits its repo's copy of this caller is not reviewed, though the check
+passes. `claude-code-action` skips itself when the workflow file differs from
+the default branch's, so a PR can't change the workflow that reviews it.
 
 ### `.github/workflows/ci.yml` (Rust)
 

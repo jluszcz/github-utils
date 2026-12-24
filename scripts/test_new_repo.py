@@ -189,7 +189,7 @@ class NewRepoTest(unittest.TestCase):
 
     def test_requires_claude_review_by_default(self):
         self.run_script()
-        self.assertIn("claude-review", self.required_checks())
+        self.assertIn("claude-review / claude-review", self.required_checks())
 
     def test_no_claude_flag_omits_workflows_token_and_check(self):
         result = self.run_script("-C")

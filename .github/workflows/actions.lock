@@ -39,6 +39,7 @@ workflows:
         - 'actions/checkout@v7.0.1'
         - 'swatinem/rust-cache@v2.9.3'
     '.github/workflows/self-auto-merge.yml': []
+    '.github/workflows/self-claude-code-review.yml': []
     '.github/workflows/terraform-ci.yml':
         - 'actions/checkout@v7.0.1'
         - 'hashicorp/setup-terraform@v4.0.1'
