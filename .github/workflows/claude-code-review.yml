@@ -73,10 +73,10 @@ jobs:
           # Otherwise the inline comment tool is only listed by name, and a
           # review that never loads it posts nothing.
           settings: '{"env": {"ENABLE_TOOL_SEARCH": "false"}}'
-          # The full model name, because `opus` means whichever Opus the action's
-          # Claude Code version knows, and Opus 5.5 missed a bug 5.6 finds.
+          # `opus` is the newest Opus known to the Claude Code version the action
+          # installs, so bumping the action also moves the model.
           claude_args: |
-            --model claude-opus-5-6
+            --model opus
             --allowedTools "mcp__github_inline_comment__create_inline_comment,Bash(gh pr diff:*),Bash(gh pr view:*)"
             --append-system-prompt "Repositories here keep their rules in AGENTS.md. Wherever review instructions say CLAUDE.md, include AGENTS.md files too, both when finding the files and when checking compliance. A clear break of a rule you can quote from those files is important, not a nit. Leave out all other nits and all pre-existing bugs. Pass confirmed: true when posting an inline comment."
 

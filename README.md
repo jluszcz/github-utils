@@ -275,9 +275,10 @@ jobs:
     secrets: inherit
 ```
 
-Runs Claude Code's built-in `/code-review` on Opus 5.6 at `medium` effort, posts each
+Runs Claude Code's built-in `/code-review` on Opus at `medium` effort, posts each
 finding inline, and adds a comment saying how the review went, with the models
-and time it took. It needs `CLAUDE_CODE_OAUTH_TOKEN` as an Actions secret.
+and time it took. The Opus version comes with `claude-code-action`, so it moves
+when that is bumped. It needs `CLAUDE_CODE_OAUTH_TOKEN` as an Actions secret.
 
 Each PR is reviewed once: later pushes are skipped after a review has finished.
 To review again, delete the report comment and push. Drafts wait until they are
